@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--joplin-background-color, #ffffff);
+            color: #360e9a;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #8591cf;
+        }
+
+        .info-box {
+            background-color: var(--joplin-background-color3, #f5f5f5);
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .filename-section {
+            margin-bottom: 20px;
+        }
+
+        .filename-section label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .filename-section input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--joplin-divider-color, #ccc);
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+            background-color: var(--joplin-background-color, #ffffff);
+            color: #8591cf;
+        }
+
+        .controls-section {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: 1px solid var(--joplin-divider-color, #ccc);
+            border-radius: 4px;
+            background-color: var(--joplin-background-color, #ffffff);
+            color: var(--joplin-color, #000000);
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+
+        .btn:hover {
+            background-color: var(--joplin-background-color3, #f0f0f0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 5px;
+        }
+
+        .notes-list {
+            border: 1px solid var(--joplin-divider-color, #ccc);
+            border-radius: 4px;
+            max-height: 400px;
+            overflow-y: auto;
+            background-color: #174642;
+        }
+
+        .note-item {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--joplin-divider-color, #eee);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #3b74df;
+            transition: background-color 0.15s;
+        }
+
+        .note-item:last-child {
+            border-bottom: none;
+        }
+
+        .note-item:hover {
+            background-color: var(--joplin-background-color3, #f5f5f5);
+        }
+
+        .note-item.selected {
+            background-color: var(--joplin-selected-color, #e3f2fd);
+        }
+
+        .note-number {
+            font-weight: 600;
+            color: var(--joplin-color-faded, #666);
+            min-width: 30px;
+        }
+
+        .note-title {
+            flex: 1;
+            font-weight: 500;
+        }
+
+        .note-path {
+            font-size: 12px;
+            color: var(--joplin-color-faded, #999);
+        }
+
+        .footer {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background-color: #2196F3;
+            color: white;
+            border-color: #2196F3;
+        }
+
+        .btn-primary:hover {
+            background-color: #1976D2;
+        }
+
+        .stats {
+            font-size: 13px;
+            color: var(--joplin-color-faded, #666);
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Configure Notebook Export</h2>
+
+        <div class="info-box">
+            <strong>📁 <span id="notebookName"></span></strong><br>
+            <span class="stats"><span id="noteCount"></span> notes will be exported</span>
+        </div>
+
+        <div class="filename-section">
+            <label for="filename">PDF Filename (without extension):</label>
+            <input type="text" id="filename" placeholder="Enter filename for PDF">
+        </div>
+
+        <div>
+            <label style="font-weight: 600; margin-bottom: 10px; display: block;">Note Order:</label>
+
+            <div class="controls-section">
+                <div class="btn-group">
+                    <button class="btn" id="btnMoveUp" disabled>↑ Move Up</button>
+                    <button class="btn" id="btnMoveDown" disabled>↓ Move Down</button>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn" id="btnSortAlpha">Sort A-Z</button>
+                    <button class="btn" id="btnSortCreated">Sort by Created</button>
+                    <button class="btn" id="btnSortModified">Sort by Modified</button>
+                    <button class="btn" id="btnSortFolder">Sort by Folder</button>
+                    <button class="btn" id="btnReverse">Reverse Order</button>
+                </div>
+            </div>
+
+            <div class="notes-list" id="notesList"></div>
+        </div>
+
+        <div class="footer">
+            <button class="btn" id="btnCancel">Cancel</button>
+            <button class="btn btn-primary" id="btnOk">Export to PDF</button>
+        </div>
+    </div>
+
+    <script>
+        // This will be populated by the plugin
+        let notes = [];
+        let selectedIndex = -1;
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', () => {
+            // Wait for notes data from plugin
+            document.addEventListener('notesData', (event) => {
+                initDialog(event.detail);
+            });
+        });
+
+        function initDialog(data) {
+            notes = data.notes;
+            document.getElementById('notebookName').textContent = data.notebookName;
+            document.getElementById('noteCount').textContent = notes.length;
+            document.getElementById('filename').value = data.defaultFilename;
+
+            renderNotesList();
+            attachEventListeners();
+        }
+
+        function renderNotesList() {
+            const container = document.getElementById('notesList');
+            container.innerHTML = '';
+
+            notes.forEach((note, index) => {
+                const item = document.createElement('div');
+                item.className = 'note-item';
+                if (index === selectedIndex) {
+                    item.classList.add('selected');
+                }
+
+                item.innerHTML = `
+                    <span class="note-number">${index + 1}.</span>
+                    <div style="flex: 1;">
+                        <div class="note-title" style="color: black;">${escapeHtml(note.title)}</div>
+                        <div class="note-path">${escapeHtml(note.path)}</div>
+                    </div>
+                `;
+
+                item.addEventListener('click', () => selectNote(index));
+                container.appendChild(item);
+            });
+
+            updateButtonStates();
+        }
+
+        function selectNote(index) {
+            selectedIndex = index;
+            renderNotesList();
+        }
+
+        function updateButtonStates() {
+            document.getElementById('btnMoveUp').disabled = selectedIndex <= 0;
+            document.getElementById('btnMoveDown').disabled = selectedIndex < 0 || selectedIndex >= notes.length - 1;
+        }
+
+        function moveUp() {
+            if (selectedIndex > 0) {
+                [notes[selectedIndex - 1], notes[selectedIndex]] = [notes[selectedIndex], notes[selectedIndex - 1]];
+                selectedIndex--;
+                renderNotesList();
+            }
+        }
+
+        function moveDown() {
+            if (selectedIndex >= 0 && selectedIndex < notes.length - 1) {
+                [notes[selectedIndex], notes[selectedIndex + 1]] = [notes[selectedIndex + 1], notes[selectedIndex]];
+                selectedIndex++;
+                renderNotesList();
+            }
+        }
+
+        function sortAlphabetically() {
+            notes.sort((a, b) => a.title.localeCompare(b.title));
+            selectedIndex = -1;
+            renderNotesList();
+        }
+
+        function sortByCreated() {
+            notes.sort((a, b) => a.created_time - b.created_time);
+            selectedIndex = -1;
+            renderNotesList();
+        }
+
+        function sortByModified() {
+            notes.sort((a, b) => b.updated_time - a.updated_time);
+            selectedIndex = -1;
+            renderNotesList();
+        }
+
+        function sortByFolder() {
+            notes.sort((a, b) => a.path.localeCompare(b.path) || a.title.localeCompare(b.title));
+            selectedIndex = -1;
+            renderNotesList();
+        }
+
+        function reverseOrder() {
+            notes.reverse();
+            if (selectedIndex >= 0) {
+                selectedIndex = notes.length - 1 - selectedIndex;
+            }
+            renderNotesList();
+        }
+
+        function attachEventListeners() {
+            document.getElementById('btnMoveUp').addEventListener('click', moveUp);
+            document.getElementById('btnMoveDown').addEventListener('click', moveDown);
+            document.getElementById('btnSortAlpha').addEventListener('click', sortAlphabetically);
+            document.getElementById('btnSortCreated').addEventListener('click', sortByCreated);
+            document.getElementById('btnSortModified').addEventListener('click', sortByModified);
+            document.getElementById('btnSortFolder').addEventListener('click', sortByFolder);
+            document.getElementById('btnReverse').addEventListener('click', reverseOrder);
+
+            document.getElementById('btnCancel').addEventListener('click', () => {
+                webviewApi.postMessage({ type: 'cancel' });
+            });
+
+            document.getElementById('btnOk').addEventListener('click', () => {
+                const filename = document.getElementById('filename').value.trim();
+                if (!filename) {
+                    alert('Please enter a filename');
+                    return;
+                }
+
+                webviewApi.postMessage({
+                    type: 'ok',
+                    filename: filename,
+                    noteIds: notes.map(n => n.id)
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

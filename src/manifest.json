@@ -1,0 +1,26 @@
+{
+	"manifest_version": 1,
+	"id": "com.rmontanana.joplin-pdf-notebook-exporter",
+	"app_min_version": "2.8",
+	"version": "1.0.0",
+	"name": "NoteBookPrint",
+	"description": "Export entire notebooks to a single PDF file using Joplin's native PDF export with page breaks between notes",
+	"author": "Ricardo Montañana Gómez & Claude Code",
+	"homepage_url": "https://github.com/rmontanana/NoteBookPrint",
+	"repository_url": "https://github.com/rmontanana/NoteBookPrint",
+	"keywords": [
+		"pdf",
+		"export",
+		"print",
+		"notebook",
+		"mermaid",
+		"joplin"
+	],
+	"categories": [
+		"productivity",
+		"integrations"
+	],
+	"screenshots": [],
+	"icons": {},
+	"promo_tile": {}
+}
