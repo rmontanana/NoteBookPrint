@@ -1,3 +1,4 @@
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/rmontanana/NoteBookPrint)
 # NoteBookPrint - Joplin Plugin
 
 Export entire notebooks (folders) to a single PDF file using Joplin's native PDF export functionality.
